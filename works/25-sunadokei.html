@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>砂時計  — 間（ま）</title>
+<meta name="description" content="間（ま）第二十五作『砂時計』。間（ま）は、粒と粒の、あいだにある。落ちきっても、そっとひっくり返せば、また。" />
+<style>
+  :root { --bg:#0e0b07; --ink:#ece0cc; --ink-dim:#7a6f5c; --warm:#f2d9a6; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .poem {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; gap:1.25em;
+    padding:clamp(2rem,9vw,9rem); pointer-events:none;
+  }
+  .poem .title { font-size:clamp(1rem,2.4vw,1.4rem); letter-spacing:.25em; color:var(--ink-dim); margin-bottom:1.5em; }
+  .poem p {
+    font-size:clamp(1.2rem,3.3vw,2.05rem); line-height:2.05; letter-spacing:.06em;
+    opacity:0; transform:translateY(10px); animation:in 3.4s ease forwards;
+    text-shadow:0 1px 26px rgba(14,11,7,0.92);
+  }
+  .poem p:nth-of-type(1){animation-delay:1.1s;}
+  .poem p:nth-of-type(2){animation-delay:3.4s;}
+  .poem p:nth-of-type(3){animation-delay:5.7s;}
+  .poem p:nth-of-type(4){animation-delay:8.0s;}
+  @keyframes in { to { opacity:1; transform:translateY(0); } }
+  nav.top { position:fixed; top:clamp(1.2rem,4vw,2.4rem); left:clamp(1.5rem,5vw,4rem); z-index:5; }
+  nav.top a { color:var(--warm); text-decoration:none; font-size:1.1rem; letter-spacing:.3em; opacity:.7; transition:opacity .4s; }
+  nav.top a:hover { opacity:1; }
+  nav.bottom { position:fixed; right:clamp(1.5rem,5vw,4rem); bottom:clamp(1.5rem,5vw,3rem); display:flex; gap:2em; font-size:.8rem; letter-spacing:.25em; }
+  nav.bottom a { color:var(--ink-dim); text-decoration:none; transition:color .4s; }
+  nav.bottom a:hover { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce){ .poem p{animation:none;opacity:1;transform:none;} }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <nav class="top"><a href="../index.html" title="間 のトップへ">間</a></nav>
+
+  <div class="poem" role="article" aria-label="砂時計">
+    <div class="title">第二十五作　砂時計</div>
+    <p>砂が、ひとつぶずつ、落ちてゆく。</p>
+    <p>間（ま）は、粒と粒の、あいだにある。</p>
+    <p>落ちきっても、こわがらなくていい。</p>
+    <p>そっと、ひっくり返せば、また。</p>
+  </div>
+
+  <nav class="bottom">
+    <a href="24-mizutamari.html">← 前の作品</a>
+    <a href="../index.html">間 →</a>
+  </nav>
+
+<script>
+/*
+ * 砂時計 — あたたかい琥珀の砂が、くびれを通って、ひとつぶずつ落ちてゆく。
+ * 上の砂はゆっくり減り、下には小さな山が、少しずつ、もりあがる。
+ * 急ぐでも、止まるでもなく。間（ま）は、落ちる粒と粒の、あいだの静けさ。
+ * 落ちきったら、ガラスはそっと半回転して、また上から落ちはじめる——
+ * なにも、なくなってはいない。ただ、ひっくり返しただけ。
+ * 暖色をひとさじ。急がない。
+ */
+(function(){
+  const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let w,h,dpr,unit;
+
+  const DRAIN=44;     // 秒。上の砂が落ちきるまで。急がない。
+  const FLIP=2.8;     // 秒。そっとひっくり返す時間。
+
+  // 砂時計の寸法（中心まわり）
+  let cx,cy,half,bw,nw;
+  function layout(){
+    cx=w*0.66; cy=h*0.5;
+    half=Math.min(h*0.30, w*0.26);   // 中心から上下の端まで
+    bw=half*0.56;                    // ふくらみの半幅
+    nw=Math.max(unit*0.009, 2*dpr);  // くびれの半幅
+  }
+
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2);
+    w=canvas.width=Math.floor(innerWidth*dpr);
+    h=canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px';
+    unit=Math.min(w,h); layout();
+  }
+  resize(); addEventListener('resize',resize);
+
+  let grains=[], emit=0;
+
+  // 上のふくらみの内側（くびれへ細まる台形）
+  function clipTop(){
+    ctx.beginPath();
+    ctx.moveTo(cx-bw, cy-half);
+    ctx.lineTo(cx-nw, cy);
+    ctx.lineTo(cx+nw, cy);
+    ctx.lineTo(cx+bw, cy-half);
+    ctx.closePath(); ctx.clip();
+  }
+  function clipBottom(){
+    ctx.beginPath();
+    ctx.moveTo(cx-nw, cy);
+    ctx.lineTo(cx-bw, cy+half);
+    ctx.lineTo(cx+bw, cy+half);
+    ctx.lineTo(cx+nw, cy);
+    ctx.closePath(); ctx.clip();
+  }
+
+  // ガラスの、ごく淡い輪郭
+  function glass(){
+    ctx.lineWidth=Math.max(1,unit*0.0016);
+    ctx.strokeStyle='rgba(242,225,175,0.14)';
+    ctx.beginPath();
+    ctx.moveTo(cx-bw, cy-half); ctx.lineTo(cx-nw, cy); ctx.lineTo(cx-bw, cy+half);
+    ctx.moveTo(cx+bw, cy-half); ctx.lineTo(cx+nw, cy); ctx.lineTo(cx+bw, cy+half);
+    ctx.stroke();
+    // 天板と底板
+    ctx.strokeStyle='rgba(242,225,175,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(cx-bw*1.16, cy-half); ctx.lineTo(cx+bw*1.16, cy-half);
+    ctx.moveTo(cx-bw*1.16, cy+half); ctx.lineTo(cx+bw*1.16, cy+half);
+    ctx.stroke();
+  }
+
+  // 砂の塊（上・下）を描く。p=落ちた割合（0→1）
+  function sand(p){
+    const warm='rgba(226,196,140,0.92)';
+    const hi='rgba(246,228,182,0.9)';
+
+    // 上の砂 — 表面がくびれへ向かって下がり、中央がくぼむ
+    const yt=(cy-half)+p*half;           // 上の砂の表面
+    if(yt<cy-0.5){
+      ctx.save(); clipTop();
+      ctx.fillStyle=warm;
+      ctx.fillRect(cx-bw, yt, bw*2, (cy-yt)+1);
+      // 中央へ吸い込まれるくぼみ（背景色でえぐる）
+      const dip=Math.min(half*0.22,(cy-yt))*0.5;
+      ctx.globalCompositeOperation='destination-out';
+      ctx.beginPath();
+      ctx.moveTo(cx-bw*0.8, yt); ctx.lineTo(cx, yt+dip); ctx.lineTo(cx+bw*0.8, yt);
+      ctx.closePath(); ctx.fill();
+      ctx.globalCompositeOperation='source-over';
+      // 表面のあわい照り
+      ctx.fillStyle=hi;
+      ctx.fillRect(cx-bw, yt, bw*2, Math.max(1,unit*0.0012));
+      ctx.restore();
+    }
+
+    // 下の砂 — 底から盛りあがり、中央が山になる
+    const ys=(cy+half)-p*half;           // 下の砂の表面
+    if(ys<cy+half-0.5){
+      ctx.save(); clipBottom();
+      ctx.fillStyle=warm;
+      ctx.fillRect(cx-bw, ys, bw*2, (cy+half-ys)+1);
+      // 落ちてくる場所に、ゆるやかな山
+      const peak=Math.min(half*0.16, unit*0.03)*(0.3+0.7*p);
+      const pw=bw*0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx-pw, ys); ctx.lineTo(cx, ys-peak); ctx.lineTo(cx+pw, ys);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle=hi;
+      ctx.beginPath();
+      ctx.moveTo(cx-pw, ys); ctx.lineTo(cx, ys-peak); ctx.lineTo(cx+pw, ys);
+      ctx.closePath();
+      ctx.save(); ctx.clip();
+      ctx.fillRect(cx-pw, ys-peak, pw*2, Math.max(1,unit*0.0014)+1);
+      ctx.restore();
+      ctx.restore();
+    }
+    return ys;
+  }
+
+  // 落ちる粒
+  function spawnGrain(){
+    grains.push({
+      x:cx+(Math.random()-0.5)*nw*1.2,
+      y:cy+nw*0.5,
+      vy:unit*(0.10+Math.random()*0.05),
+      vx:(Math.random()-0.5)*unit*0.004,
+      r:Math.max(1,unit*0.0016)
+    });
+  }
+  function drawGrains(){
+    ctx.fillStyle='rgba(244,224,172,0.95)';
+    for(const g of grains){ ctx.beginPath(); ctx.arc(g.x,g.y,g.r,0,7); ctx.fill(); }
+  }
+
+  // 背景 — ごくほのかな、あたたかい下地
+  function backdrop(){
+    ctx.clearRect(0,0,w,h);
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.62);
+    g.addColorStop(0,'rgba(42,30,16,0.55)');
+    g.addColorStop(1,'rgba(14,11,7,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  }
+  function vignette(){
+    const v=ctx.createRadialGradient(cx,cy,unit*0.25,cx,cy,Math.max(w,h)*0.75);
+    v.addColorStop(0,'rgba(10,8,5,0)');
+    v.addColorStop(1,'rgba(8,6,4,0.8)');
+    ctx.fillStyle=v; ctx.fillRect(0,0,w,h);
+  }
+
+  // ガラス・砂・粒を、中心まわりに描く（回転は呼び出し側）
+  function scene(p, flowing){
+    glass();
+    const ys=sand(p);
+    if(flowing) drawGrains();
+    // くびれの、小さなあたたかい照り
+    const kg=ctx.createRadialGradient(cx,cy,0,cx,cy,unit*0.04);
+    kg.addColorStop(0,'rgba(246,224,170,0.14)'); kg.addColorStop(1,'rgba(246,224,170,0)');
+    ctx.fillStyle=kg; ctx.fillRect(cx-unit*0.05,cy-unit*0.05,unit*0.1,unit*0.1);
+    return ys;
+  }
+
+  let phase='drain', pt=0, flip=0, last=performance.now();
+  function frame(now){
+    const dt=Math.min((now-last)/1000,0.05); last=now;
+    backdrop();
+
+    if(phase==='drain'){
+      pt+=dt/DRAIN;
+      if(pt>=1){ pt=1; phase='flip'; flip=0; }
+      // 粒を落とす — 細い一すじ。間（ま）をおいて、ひとつぶずつ。
+      if(pt<0.992){
+        emit+=dt;
+        const gap=0.055;
+        while(emit>=gap){ emit-=gap; spawnGrain(); }
+      }
+    } else { // flip
+      flip+=dt/FLIP;
+      if(flip>=1){ flip=1; phase='drain'; pt=0; grains.length=0; }
+    }
+
+    // 粒の落下
+    const ys=(cy+half)-pt*half;
+    for(let i=grains.length-1;i>=0;i--){
+      const g=grains[i];
+      g.vy+=unit*0.9*dt; g.y+=g.vy*dt; g.x+=g.vx*dt;
+      if(g.y>=ys-g.r){ grains.splice(i,1); }
+    }
+
+    // 描画（flip 中はガラスごと半回転）
+    ctx.save();
+    if(phase==='flip'){
+      const a=(1-Math.cos(Math.min(flip,1)*Math.PI))/2*Math.PI; // ゆっくり 0→π
+      ctx.translate(cx,cy); ctx.rotate(a); ctx.translate(-cx,-cy);
+    }
+    scene(pt, phase==='drain');
+    ctx.restore();
+
+    vignette();
+    requestAnimationFrame(frame);
+  }
+
+  if(reduce){
+    // 動きを止める設定なら、落ちている途中の一瞬を、静かに一枚だけ。
+    backdrop();
+    pt=0.5;
+    // くびれを落ちる、数つぶの粒（静止）
+    for(let i=0;i<7;i++){ grains.push({x:cx+(Math.random()-0.5)*nw*1.2, y:cy+nw+i*unit*0.03, vy:0, vx:0, r:Math.max(1,unit*0.0016)}); }
+    scene(0.5, true);
+    vignette();
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>
