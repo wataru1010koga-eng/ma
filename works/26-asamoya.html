@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>朝靄  — 間（ま）</title>
+<meta name="description" content="間（ま）第二十六作『朝靄』。靄が、山の輪郭を、そっとあずかる。ほどけても、なくなりはしない。" />
+<style>
+  :root { --bg:#0a0d12; --ink:#dde3ea; --ink-dim:#636c7a; --cool:#cdd8e6; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .poem {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; gap:1.25em;
+    padding:clamp(2rem,9vw,9rem); pointer-events:none;
+  }
+  .poem .title { font-size:clamp(1rem,2.4vw,1.4rem); letter-spacing:.25em; color:var(--ink-dim); margin-bottom:1.5em; }
+  .poem p {
+    font-size:clamp(1.2rem,3.3vw,2.05rem); line-height:2.05; letter-spacing:.06em;
+    opacity:0; transform:translateY(10px); animation:in 3.6s ease forwards;
+    text-shadow:0 1px 30px rgba(10,13,18,0.9);
+  }
+  .poem p:nth-of-type(1){animation-delay:1.2s;}
+  .poem p:nth-of-type(2){animation-delay:3.6s;}
+  .poem p:nth-of-type(3){animation-delay:6.0s;}
+  .poem p:nth-of-type(4){animation-delay:8.4s;}
+  @keyframes in { to { opacity:1; transform:translateY(0); } }
+  nav.top { position:fixed; top:clamp(1.2rem,4vw,2.4rem); left:clamp(1.5rem,5vw,4rem); z-index:5; }
+  nav.top a { color:var(--cool); text-decoration:none; font-size:1.1rem; letter-spacing:.3em; opacity:.7; transition:opacity .4s; }
+  nav.top a:hover { opacity:1; }
+  nav.bottom { position:fixed; right:clamp(1.5rem,5vw,4rem); bottom:clamp(1.5rem,5vw,3rem); display:flex; gap:2em; font-size:.8rem; letter-spacing:.25em; }
+  nav.bottom a { color:var(--ink-dim); text-decoration:none; transition:color .4s; }
+  nav.bottom a:hover { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce){ .poem p{animation:none;opacity:1;transform:none;} }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <nav class="top"><a href="../index.html" title="間 のトップへ">間</a></nav>
+
+  <div class="poem" role="article" aria-label="朝靄">
+    <div class="title">第二十六作　朝靄</div>
+    <p>野は、まだ眠っている。</p>
+    <p>靄が、山の輪郭を、そっとあずかる。</p>
+    <p>やがて、少しずつ、返していく。</p>
+    <p>ほどけても、なくなりはしない。</p>
+  </div>
+
+  <nav class="bottom">
+    <a href="25-sunadokei.html">← 前の作品</a>
+    <a href="../index.html">間 →</a>
+  </nav>
+
+<script>
+/*
+ * 朝靄 — 夜明け前の寒色の空の下、幾重かの山のシルエットが静かにねむる。
+ * 地を這う薄い靄が、水平の層をなして、ごくゆっくり横に流れていく。
+ * 靄は山の稜線にかかって輪郭をあずかり、流れ去ってまた返す。
+ * 濃淡はゆっくり呼吸する。これまでの点でも滴でも粒でもない、横に伸びた層の流れ。
+ * 地平のあたりに、明け方のほのかな冷たい白み。急がない。
+ * ほどけても、山は、ちゃんとそこにある。
+ */
+(function(){
+  const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let w,h,dpr,unit;
+  function resize(){ dpr=Math.min(devicePixelRatio||1,2);
+    w=canvas.width=Math.floor(innerWidth*dpr); h=canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px';
+    unit=Math.min(w,h); }
+  resize(); addEventListener('resize',resize);
+
+  // 山の稜線 — サイン波を数本かさねた、なだらかな連なり
+  function ridge(x, base, amp, seed){
+    const u=x/w;
+    return base
+      + Math.sin(u*3.1+seed)*amp
+      + Math.sin(u*7.3+seed*1.7)*amp*0.4
+      + Math.sin(u*13.1+seed*2.3)*amp*0.18;
+  }
+  // 手前から奥へ、山のシルエットを描く
+  const hills=[
+    {base:0.70, amp:0.055, seed:0.0,  col:'#121823'},
+    {base:0.76, amp:0.045, seed:2.1,  col:'#0f141d'},
+    {base:0.83, amp:0.035, seed:4.4,  col:'#0b1017'},
+  ];
+  function drawHills(){
+    for(const hl of hills){
+      ctx.fillStyle=hl.col;
+      ctx.beginPath();
+      ctx.moveTo(0,h);
+      const step=Math.max(2*dpr, w/240);
+      for(let x=0;x<=w;x+=step){ ctx.lineTo(x, ridge(x, h*hl.base, h*hl.amp, hl.seed)); }
+      ctx.lineTo(w,h); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // 空 — 夜明け前の寒色。上は深い藍、下はやや明るい藍灰。
+  function sky(){
+    const g=ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#090c12');
+    g.addColorStop(0.55,'#0e131c');
+    g.addColorStop(0.80,'#141b26');
+    g.addColorStop(1,'#1b2430');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+    // 地平のほのかな、冷たい明け方の白み
+    const dawnY=h*0.82, dawnX=w*0.5;
+    const dg=ctx.createRadialGradient(dawnX,dawnY,0,dawnX,dawnY,Math.max(w,h)*0.55);
+    dg.addColorStop(0,'rgba(205,216,230,0.10)');
+    dg.addColorStop(0.5,'rgba(170,190,215,0.04)');
+    dg.addColorStop(1,'rgba(170,190,215,0)');
+    ctx.fillStyle=dg; ctx.fillRect(0,0,w,h);
+  }
+
+  // 靄の塊 — 横に伸びた薄い楕円。層ごとに高さと速さをわずかに変える。
+  const bands=[0.60,0.68,0.75,0.82,0.90];
+  const fog=[];
+  function initFog(){
+    fog.length=0;
+    for(let b=0;b<bands.length;b++){
+      const by=bands[b];
+      const n=5+b;                       // 下ほど多い
+      for(let i=0;i<n;i++){
+        fog.push({
+          band:by,
+          x:Math.random(),               // 0..1（画面幅比）
+          y:by + (Math.random()-0.5)*0.03,
+          rx:0.18+Math.random()*0.22,    // 横半径（幅比）— 横に長い
+          ry:0.025+Math.random()*0.03,   // 縦半径（高さ比）— 薄い
+          speed:(0.004+Math.random()*0.006)*(1-b*0.08), // 下ほどゆっくり
+          dir: b%2? 1 : -1,              // 層ごとに逆方向にすれ違う
+          phase:Math.random()*Math.PI*2,
+          breath:0.5+Math.random()*0.5
+        });
+      }
+    }
+  }
+  initFog();
+
+  function drawFog(t){
+    ctx.globalCompositeOperation='lighter';
+    for(const f of fog){
+      // ゆっくり横に流れ、画面外に出たら反対から戻る
+      let fx=(f.x + f.dir*f.speed*t*0.1);
+      fx=((fx%1)+1)%1;
+      const cx=fx*w;
+      const cy=f.y*h + Math.sin(t*0.05+f.phase)*h*0.006; // 上下にゆるく揺れる
+      const rx=f.rx*w*(1+0.12*Math.sin(t*0.03+f.phase));
+      const ry=f.ry*h;
+      // 濃淡がゆっくり呼吸する
+      const a=(0.05+0.045*(0.5+0.5*Math.sin(t*0.06*f.breath+f.phase)));
+      // 横長のグラデーションで、ふちはやわらかく消える
+      ctx.save();
+      ctx.translate(cx,cy); ctx.scale(rx,ry); ctx.translate(-cx,-cy);
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,1);
+      g.addColorStop(0,`rgba(206,218,232,${a})`);
+      g.addColorStop(0.6,`rgba(188,204,222,${a*0.5})`);
+      g.addColorStop(1,'rgba(188,204,222,0)');
+      ctx.fillStyle=g;
+      ctx.beginPath(); ctx.arc(cx,cy,1,0,7); ctx.fill();
+      ctx.restore();
+      // 画面端のつなぎ目をなめらかに — 反対側にも薄く置く
+      const wrapX=(fx<0.5? fx+1 : fx-1)*w;
+      ctx.save();
+      ctx.translate(wrapX,cy); ctx.scale(rx,ry); ctx.translate(-wrapX,-cy);
+      const g2=ctx.createRadialGradient(wrapX,cy,0,wrapX,cy,1);
+      g2.addColorStop(0,`rgba(206,218,232,${a})`);
+      g2.addColorStop(0.6,`rgba(188,204,222,${a*0.5})`);
+      g2.addColorStop(1,'rgba(188,204,222,0)');
+      ctx.fillStyle=g2;
+      ctx.beginPath(); ctx.arc(wrapX,cy,1,0,7); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  function vignette(){
+    const v=ctx.createRadialGradient(w*0.5,h*0.55,unit*0.3,w*0.5,h*0.55,Math.max(w,h)*0.78);
+    v.addColorStop(0,'rgba(8,10,14,0)');
+    v.addColorStop(1,'rgba(6,8,11,0.72)');
+    ctx.fillStyle=v; ctx.fillRect(0,0,w,h);
+  }
+
+  const start=performance.now();
+  function frame(now){
+    const t=(now-start)/1000;
+    sky();
+    drawHills();
+    drawFog(t);
+    vignette();
+    if(!reduce) requestAnimationFrame(frame);
+  }
+
+  if(reduce){
+    // 動きを止める設定なら、靄のかかった夜明け前を、静かに一枚だけ。
+    sky(); drawHills(); drawFog(40); vignette();
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>
