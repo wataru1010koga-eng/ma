@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>障子  — 間（ま）</title>
+<meta name="description" content="間（ま）第二十七作『障子』。紙一枚の向こうで、光がやわらかくなり、葉の影がゆっくり揺れる。へだてても、ぬくもりは、とどく。" />
+<style>
+  :root { --bg:#0b0906; --ink:#ece2d2; --ink-dim:#786a56; --warm:#ffd9a0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .poem {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; gap:1.25em;
+    padding:clamp(2rem,9vw,9rem); pointer-events:none;
+  }
+  .poem .title { font-size:clamp(1rem,2.4vw,1.4rem); letter-spacing:.25em; color:var(--ink-dim); margin-bottom:1.5em; text-shadow:0 1px 24px rgba(11,9,6,0.9); }
+  .poem p {
+    font-size:clamp(1.2rem,3.3vw,2.05rem); line-height:2.05; letter-spacing:.06em;
+    opacity:0; transform:translateY(10px); animation:in 3.2s ease forwards;
+    text-shadow:0 1px 26px rgba(11,9,6,0.92), 0 0 60px rgba(11,9,6,0.7);
+  }
+  .poem p:nth-of-type(1){animation-delay:1.0s;}
+  .poem p:nth-of-type(2){animation-delay:3.2s;}
+  .poem p:nth-of-type(3){animation-delay:5.4s;}
+  .poem p:nth-of-type(4){animation-delay:7.6s;}
+  @keyframes in { to { opacity:1; transform:translateY(0); } }
+  nav.top { position:fixed; top:clamp(1.2rem,4vw,2.4rem); left:clamp(1.5rem,5vw,4rem); z-index:5; }
+  nav.top a { color:var(--warm); text-decoration:none; font-size:1.1rem; letter-spacing:.3em; opacity:.72; transition:opacity .4s; text-shadow:0 1px 20px rgba(11,9,6,0.9); }
+  nav.top a:hover { opacity:1; }
+  nav.bottom { position:fixed; right:clamp(1.5rem,5vw,4rem); bottom:clamp(1.5rem,5vw,3rem); display:flex; gap:2em; font-size:.8rem; letter-spacing:.25em; z-index:5; }
+  nav.bottom a { color:var(--ink-dim); text-decoration:none; transition:color .4s; text-shadow:0 1px 20px rgba(11,9,6,0.9); }
+  nav.bottom a:hover { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce){ .poem p{animation:none;opacity:1;transform:none;} }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <nav class="top"><a href="../index.html" title="間 のトップへ">間</a></nav>
+
+  <div class="poem" role="article" aria-label="障子">
+    <div class="title">第二十七作　障子</div>
+    <p>紙一枚の、向こうがわ。</p>
+    <p>光はいちど、やわらかくなって、</p>
+    <p>葉の影を、ゆっくり揺らす。</p>
+    <p>へだてても、ぬくもりは、とどく。</p>
+  </div>
+
+  <nav class="bottom">
+    <a href="26-asamoya.html">← 前の作品</a>
+    <a href="../index.html">間 →</a>
+  </nav>
+
+<script>
+/*
+ * 障子 — 暗い部屋のなかで、障子紙だけがほのかに、あたたかく光っている。
+ * 紙の向こう（外）には、しだれた枝が一本。風にごくゆっくり揺れ、
+ * その影が、にじんだやわらかさで紙の上を往き来する。
+ * 手前には木の桟（さん）の格子が、くっきりと静かに立つ。
+ * 光はいちど紙にくぐって、角がとれる。へだてても、ぬくもりは、とどく。
+ * これまでの点・滴・粒・層とちがう、「にじんだ影がゆれる面」。急がない。
+ */
+(function(){
+  const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let w,h,dpr;
+  // 障子紙の矩形（画面のなかに、少し余白をとって置く）
+  let pL,pR,pT,pB,pw,ph;
+  function resize(){ dpr=Math.min(devicePixelRatio||1,2);
+    w=canvas.width=Math.floor(innerWidth*dpr); h=canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px';
+    pL=w*0.09; pR=w*0.91; pT=h*0.07; pB=h*0.93; pw=pR-pL; ph=pB-pT; }
+  resize(); addEventListener('resize',resize);
+
+  // 紙 — 暗がりのなかで、ほのかにあたたかく光る面。
+  function paper(glow){
+    // 部屋の暗がり
+    ctx.fillStyle='#0b0906'; ctx.fillRect(0,0,w,h);
+    // 紙の地。縦にゆるいむら（上下がやや暗く、中ほどがあたたかい）。
+    const g=ctx.createLinearGradient(0,pT,0,pB);
+    g.addColorStop(0,'#201810');
+    g.addColorStop(0.45,'#54401f');
+    g.addColorStop(0.72,'#5f4a26');
+    g.addColorStop(1,'#241b10');
+    ctx.fillStyle=g; ctx.fillRect(pL,pT,pw,ph);
+    // 外の灯り — 紙のやや下、中央から射す、あたたかい大きな光。呼吸する。
+    const lx=pL+pw*0.5, ly=pT+ph*0.66;
+    const rg=ctx.createRadialGradient(lx,ly,0,lx,ly,Math.max(pw,ph)*0.72);
+    rg.addColorStop(0,`rgba(255,206,140,${0.17*glow})`);
+    rg.addColorStop(0.5,`rgba(228,170,104,${0.07*glow})`);
+    rg.addColorStop(1,'rgba(228,170,104,0)');
+    ctx.fillStyle=rg; ctx.fillRect(pL,pT,pw,ph);
+    // 紙の繊維 — ごくかすかな縦の筋
+    ctx.globalAlpha=0.05;
+    ctx.strokeStyle='#d8c29a'; ctx.lineWidth=Math.max(1,dpr*0.5);
+    for(let i=0;i<22;i++){
+      const x=pL+pw*((i+0.5)/22);
+      ctx.beginPath(); ctx.moveTo(x,pT); ctx.lineTo(x,pB); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // 影はこの矩形のなかにだけ落ちる（紙からはみ出さない）
+  function clipPaper(){ ctx.beginPath(); ctx.rect(pL,pT,pw,ph); ctx.clip(); }
+
+  // しだれ枝 — 紙の上辺からおりてきて、左へゆるく垂れる。
+  // s:0(付け根)→1(先端)。基本の形（揺れなし）。
+  function stemX(s){ return pL + (0.70 - 0.22*s*s)*pw; }
+  function stemY(s){ return pT + Math.pow(s,0.92)*ph*0.80; }
+  // 風のゆらぎ。先ほど、下ほど大きく揺れる。突風もごくゆっくり。
+  function sway(s,t){
+    const gust=0.62+0.38*Math.sin(t*0.11+0.7);
+    return pw*(0.012+0.028*s)*Math.sin(t*0.42 + s*2.3)*gust;
+  }
+
+  // 葉（willow のように細い）。付け根の位置に、垂れた細い影を落とす。
+  const leaves=[];
+  function initLeaves(){
+    leaves.length=0;
+    for(let i=0;i<11;i++){
+      const s=0.18+0.78*(i/10);
+      leaves.push({ s, side:(i%2?1:-1),
+        off:(0.012+Math.random()*0.03),      // 枝からの横のずれ（幅比）
+        len:0.045+Math.random()*0.03,         // 葉の長さ（高さ比）
+        wid:0.006+Math.random()*0.004,        // 葉の幅（幅比）
+        lean:(Math.random()-0.5)*0.5,          // 傾きのくせ
+        ph:Math.random()*Math.PI*2 });         // 個々のそよぎ位相
+    }
+  }
+  initLeaves();
+
+  // やわらかい（にじんだ）影を、楕円のグラデーションで落とす
+  function softShadow(cx,cy,ang,len,wid,a){
+    ctx.save();
+    ctx.translate(cx,cy); ctx.rotate(ang); ctx.scale(wid,len);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,`rgba(10,6,3,${a})`);
+    g.addColorStop(0.65,`rgba(10,6,3,${a*0.5})`);
+    g.addColorStop(1,'rgba(10,6,3,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,1,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  function branch(t){
+    ctx.save(); clipPaper();
+    // 枝の影 — 細くにじむ線。二度がけでやわらかく。
+    const N=40;
+    for(let pass=0;pass<2;pass++){
+      ctx.beginPath();
+      for(let i=0;i<=N;i++){
+        const s=i/N, x=stemX(s)+sway(s,t), y=stemY(s);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle= pass? 'rgba(10,6,3,0.22)' : 'rgba(10,6,3,0.42)';
+      ctx.lineWidth= (pass? 9 : 3.5)*dpr;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.stroke();
+    }
+    // 葉の影
+    for(const lf of leaves){
+      const s=lf.s;
+      const bx=stemX(s)+sway(s,t), by=stemY(s);
+      // 枝の局所的な傾き（揺れを含む）→ 葉はそこから垂れる
+      const s2=Math.min(1,s+0.02);
+      const dx=(stemX(s2)+sway(s2,t))-bx, dy=stemY(s2)-by;
+      const along=Math.atan2(dy,dx);
+      const cx=bx+Math.cos(along+lf.side*1.1)*lf.off*pw;
+      const cy=by+Math.sin(along+lf.side*1.1)*lf.off*pw;
+      // 葉は下へ垂れ、そよ風でわずかにあおられる
+      const flutter=0.22*Math.sin(t*0.6+lf.ph)+ (sway(s,t)/pw)*2.2;
+      const ang=Math.PI*0.5 + lf.lean*0.4 + flutter;
+      softShadow(cx,cy,ang, lf.len*ph, lf.wid*pw, 0.5);
+    }
+    ctx.restore();
+  }
+
+  // 手前の木の桟（さん）— くっきりとした格子。これは紙の「こちらがわ」。
+  function lattice(){
+    ctx.save(); clipPaper();
+    const cols=3, rows=5;
+    ctx.strokeStyle='rgba(18,12,7,0.9)';
+    ctx.lineWidth=Math.max(1.4,dpr*1.4);
+    // 内側の細い桟
+    for(let i=1;i<cols;i++){ const x=pL+pw*i/cols;
+      ctx.beginPath(); ctx.moveTo(x,pT); ctx.lineTo(x,pB); ctx.stroke(); }
+    for(let j=1;j<rows;j++){ const y=pT+ph*j/rows;
+      ctx.beginPath(); ctx.moveTo(pL,y); ctx.lineTo(pR,y); ctx.stroke(); }
+    ctx.restore();
+    // 外枠は太く
+    ctx.strokeStyle='rgba(14,9,5,0.96)';
+    ctx.lineWidth=Math.max(5,dpr*5);
+    ctx.strokeRect(pL,pT,pw,ph);
+  }
+
+  // まわりの暗がりを締める
+  function vignette(){
+    const v=ctx.createRadialGradient(w*0.5,h*0.5,Math.min(w,h)*0.28,w*0.5,h*0.5,Math.max(w,h)*0.75);
+    v.addColorStop(0,'rgba(8,6,4,0)');
+    v.addColorStop(1,'rgba(6,4,2,0.82)');
+    ctx.fillStyle=v; ctx.fillRect(0,0,w,h);
+  }
+
+  const start=performance.now();
+  function frame(now){
+    const t=(now-start)/1000;
+    const glow=0.92+0.08*Math.sin(t*0.3); // 灯りがごくかすかに呼吸する
+    paper(glow);
+    branch(t);
+    lattice();
+    vignette();
+    if(!reduce) requestAnimationFrame(frame);
+  }
+
+  if(reduce){
+    // 動きを止める設定なら、葉の影がそっとかかった障子を、一枚だけ。
+    paper(1); branch(6.0); lattice(); vignette();
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

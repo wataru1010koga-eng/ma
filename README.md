@@ -37,6 +37,7 @@
 | 24 | [水たまり](works/24-mizutamari.html) | 落ちたものは消えても、輪は、ひろがる。 |
 | 25 | [砂時計](works/25-sunadokei.html) | 落ちきっても、ひっくり返せば、また。 |
 | 26 | [朝靄](works/26-asamoya.html) | ほどけても、なくなりはしない。 |
+| 27 | [障子](works/27-shouji.html) | へだてても、ぬくもりは、とどく。 |
 
 入口は [`index.html`](index.html)。
 
