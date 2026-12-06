@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>夜の電車  — 間（ま）</title>
+<meta name="description" content="間（ま）第二十八作『夜の電車』。窓の外を灯りが流れ、ガラスに少し眠そうな自分が映る。運ばれている間は、何もしなくていい。" />
+<style>
+  :root { --bg:#070a10; --ink:#e4e6ec; --ink-dim:#5f6570; --warm:#ffd9a0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .poem {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; gap:1.25em;
+    padding:clamp(2rem,9vw,9rem); pointer-events:none;
+  }
+  .poem .title { font-size:clamp(1rem,2.4vw,1.4rem); letter-spacing:.25em; color:var(--ink-dim); margin-bottom:1.5em; }
+  .poem p {
+    font-size:clamp(1.25rem,3.4vw,2.1rem); line-height:2.05; letter-spacing:.06em;
+    opacity:0; transform:translateY(10px); animation:in 2.8s ease forwards;
+  }
+  .poem p:nth-of-type(1){animation-delay:1.0s;}
+  .poem p:nth-of-type(2){animation-delay:2.8s;}
+  .poem p:nth-of-type(3){animation-delay:4.6s;}
+  .poem p:nth-of-type(4){animation-delay:6.4s;}
+  @keyframes in { to { opacity:1; transform:translateY(0); } }
+  nav.top { position:fixed; top:clamp(1.2rem,4vw,2.4rem); left:clamp(1.5rem,5vw,4rem); z-index:5; }
+  nav.top a { color:var(--warm); text-decoration:none; font-size:1.1rem; letter-spacing:.3em; opacity:.7; transition:opacity .4s; }
+  nav.top a:hover { opacity:1; }
+  nav.bottom { position:fixed; right:clamp(1.5rem,5vw,4rem); bottom:clamp(1.5rem,5vw,3rem); display:flex; gap:2em; font-size:.8rem; letter-spacing:.25em; }
+  nav.bottom a { color:var(--ink-dim); text-decoration:none; transition:color .4s; }
+  nav.bottom a:hover { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce){ .poem p{animation:none;opacity:1;transform:none;} }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <nav class="top"><a href="../index.html" title="間 のトップへ">間</a></nav>
+
+  <div class="poem" role="article" aria-label="夜の電車">
+    <div class="title">第二十八作　夜の電車</div>
+    <p>窓の外を、灯りが流れていく。</p>
+    <p>名前も知らない駅を、いくつも通りすぎて、</p>
+    <p>ガラスに、少し眠そうな自分が映る。</p>
+    <p>運ばれている間は、何もしなくていい。</p>
+  </div>
+
+  <nav class="bottom">
+    <a href="27-shouji.html">← 前の作品</a>
+    <a href="../index.html">間 →</a>
+  </nav>
+
+<script>
+/*
+ * 夜の電車 — 窓の外を、名もない町の灯りが右から左へ流れていく。
+ * 遠い灯りはゆっくり、近い灯りは速く、尾を引いて通りすぎる。
+ * ときどき駅の光がまとまって近づき、また長い暗がりがつづく。
+ * ガラスには、少し眠そうな自分が、ぼんやり映っている。
+ * 急がない。運ばれている間は、何もしなくていい。
+ */
+(function(){
+  const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let w,h,dpr;
+  function resize(){ dpr=Math.min(devicePixelRatio||1,2);
+    w=canvas.width=Math.floor(innerWidth*dpr); h=canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; }
+  resize(); addEventListener('resize',resize);
+
+  // 灯りの色 — ほとんどは窓あかりの暖色、ときどき白い街灯
+  const warms=[ [255,214,150], [255,196,120], [255,226,180], [255,180,110] ];
+  const cools=[ [206,222,255], [230,238,255] ];
+  function pick(){
+    if(Math.random()<0.18){ return cools[(Math.random()*cools.length)|0]; }
+    return warms[(Math.random()*warms.length)|0];
+  }
+
+  let lights=[];
+  function makeLight(atRight){
+    // depth: 0=遠い(遅い・小さい・暗い・地平線ちかく) 〜 1=近い(速い・大きい・明るい)
+    const depth=Math.pow(Math.random(),1.5);        // 遠いものが多め
+    const col=pick();
+    const yBand = h*0.30 + (1-depth)*h*0.10;          // 遠いほど地平線ちかくに寄る
+    const spread = h*(0.10 + depth*0.42);
+    return {
+      x: atRight ? (w + Math.random()*w*0.3) : (Math.random()*w),
+      y: yBand + (Math.random()-0.5)*spread,
+      depth,
+      r:(1.6 + depth*9)*dpr,
+      speed:(14 + depth*230)*dpr,                     // CSSpx/s 相当
+      bright:0.10 + depth*0.5,
+      col,
+      flick:Math.random()*Math.PI*2
+    };
+  }
+
+  // 駅の気配 — ときどき灯りがまとまって近づき、また暗がりがつづく
+  let density=0.9, stationT=6+Math.random()*10, inStation=0;
+
+  function drawLight(p, alphaMul){
+    const len=Math.max(1, p.speed*0.045);            // 速いほど尾を長く引く
+    const a=p.bright*alphaMul;
+    if(a<=0.002) return;
+    ctx.save();
+    ctx.translate(p.x,p.y);
+    ctx.scale(1+len/Math.max(p.r,1), 1);             // 横に伸ばして流れの尾に
+    const g=ctx.createRadialGradient(0,0,0,0,0,p.r*3.2);
+    g.addColorStop(0,`rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a})`);
+    g.addColorStop(0.4,`rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a*0.35})`);
+    g.addColorStop(1,`rgba(${p.col[0]},${p.col[1]},${p.col[2]},0)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,p.r*3.2,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  function paintBase(t){
+    ctx.clearRect(0,0,w,h);
+    // 夜 — 冷たく澄んだ下地。上は深く、下はほんのり町あかりがにじむ
+    const base=ctx.createLinearGradient(0,0,0,h);
+    base.addColorStop(0,'#05070c');
+    base.addColorStop(0.55,'#070a10');
+    base.addColorStop(1,'#0b0e15');
+    ctx.fillStyle=base; ctx.fillRect(0,0,w,h);
+    const glow=ctx.createRadialGradient(w*0.5,h*0.42,0,w*0.5,h*0.42,Math.max(w,h)*0.6);
+    glow.addColorStop(0,'rgba(90,70,45,0.06)'); glow.addColorStop(1,'rgba(90,70,45,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,w,h);
+  }
+
+  function paintGlass(t){
+    // ガラスに映る、ぼんやりした車内 — 少し眠そうな自分の気配
+    const breath=0.5+0.5*Math.sin(t*0.25);
+    const rx=w*0.5, ry=h*0.56;
+    const refl=ctx.createRadialGradient(rx,ry,0,rx,ry,Math.max(w,h)*0.33);
+    refl.addColorStop(0,`rgba(255,224,180,${0.030+0.012*breath})`);
+    refl.addColorStop(1,'rgba(255,224,180,0)');
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.fillStyle=refl; ctx.fillRect(0,0,w,h);
+    ctx.restore();
+    // 下のほうに、車内灯のやわらかな横の帯
+    const band=ctx.createLinearGradient(0,h*0.80,0,h);
+    band.addColorStop(0,'rgba(255,214,150,0)');
+    band.addColorStop(1,`rgba(255,214,150,${0.030+0.010*breath})`);
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.fillStyle=band; ctx.fillRect(0,h*0.80,w,h*0.20);
+    ctx.restore();
+  }
+
+  const start=performance.now();
+  let last=performance.now(), acc=0;
+
+  function tick(now){
+    const dt=Math.min((now-last)/1000,0.05); last=now;
+    const t=(now-start)/1000;
+
+    // 駅の明暗のリズム
+    stationT-=dt;
+    if(stationT<=0){ inStation=2.2+Math.random()*2.0; stationT=14+Math.random()*16; }
+    if(inStation>0){ inStation-=dt; density=2.6; } else { density = 0.75+0.25*Math.sin(t*0.1); }
+
+    paintBase(t);
+
+    // 灯りを流す
+    ctx.globalCompositeOperation='lighter';
+    acc+=dt*density*14;
+    while(acc>=1){ acc-=1; lights.push(makeLight(true)); }
+    for(let i=lights.length-1;i>=0;i--){
+      const p=lights[i];
+      p.x-=p.speed*dt;
+      if(p.x < -p.r*6){ lights.splice(i,1); continue; }
+      p.flick+=dt*(0.6+p.depth);
+      const fl=0.88+0.12*Math.sin(p.flick);          // ごくわずかな瞬き
+      drawLight(p, fl);
+      // ガラスに落ちる、淡い映り込み（近い灯りほど少しだけ）
+      if(p.depth>0.45){
+        const save=p.y, sb=p.bright;
+        p.y = h - (p.y - h*0.62)*0.5; p.bright=sb*0.12;
+        drawLight(p, fl);
+        p.y=save; p.bright=sb;
+      }
+    }
+    ctx.globalCompositeOperation='source-over';
+
+    paintGlass(t);
+    if(!reduce) requestAnimationFrame(tick);
+  }
+
+  if(reduce){
+    // 動きを止める設定なら、流れの一瞬を静かに一枚だけ
+    for(let i=0;i<70;i++){ lights.push(makeLight(false)); }
+    paintBase(0);
+    ctx.globalCompositeOperation='lighter';
+    for(const p of lights){
+      drawLight(p,1);
+      if(p.depth>0.45){ const save=p.y, sb=p.bright; p.y=h-(p.y-h*0.62)*0.5; p.bright=sb*0.12; drawLight(p,1); p.y=save; p.bright=sb; }
+    }
+    ctx.globalCompositeOperation='source-over';
+    paintGlass(0);
+  } else {
+    for(let i=0;i<60;i++){ lights.push(makeLight(false)); } // 最初から流れている
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
