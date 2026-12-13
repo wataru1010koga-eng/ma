@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>香  — 間（ま）</title>
+<meta name="description" content="間（ま）第二十九作『香』。一本の線香の、細いけむりが、まっすぐ立ちのぼり、高いところでゆらいで見えなくなる。のぼっていくだけで、よかった。" />
+<style>
+  :root { --bg:#0a0807; --ink:#e9e3d6; --ink-dim:#6c655a; --warm:#ffd9a0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .poem {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; gap:1.25em;
+    padding:clamp(2rem,9vw,9rem); pointer-events:none;
+  }
+  .poem .title { font-size:clamp(1rem,2.4vw,1.4rem); letter-spacing:.25em; color:var(--ink-dim); margin-bottom:1.5em; }
+  .poem p {
+    font-size:clamp(1.25rem,3.4vw,2.1rem); line-height:2.05; letter-spacing:.06em;
+    opacity:0; transform:translateY(10px); animation:in 2.8s ease forwards;
+  }
+  .poem p:nth-of-type(1){animation-delay:1.0s;}
+  .poem p:nth-of-type(2){animation-delay:2.8s;}
+  .poem p:nth-of-type(3){animation-delay:4.6s;}
+  .poem p:nth-of-type(4){animation-delay:6.4s;}
+  @keyframes in { to { opacity:1; transform:translateY(0); } }
+  nav.top { position:fixed; top:clamp(1.2rem,4vw,2.4rem); left:clamp(1.5rem,5vw,4rem); z-index:5; }
+  nav.top a { color:var(--warm); text-decoration:none; font-size:1.1rem; letter-spacing:.3em; opacity:.7; transition:opacity .4s; }
+  nav.top a:hover { opacity:1; }
+  nav.bottom { position:fixed; right:clamp(1.5rem,5vw,4rem); bottom:clamp(1.5rem,5vw,3rem); display:flex; gap:2em; font-size:.8rem; letter-spacing:.25em; }
+  nav.bottom a { color:var(--ink-dim); text-decoration:none; transition:color .4s; }
+  nav.bottom a:hover { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce){ .poem p{animation:none;opacity:1;transform:none;} }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <nav class="top"><a href="../index.html" title="間 のトップへ">間</a></nav>
+
+  <div class="poem" role="article" aria-label="香">
+    <div class="title">第二十九作　香</div>
+    <p>一本の線香に、火をともす。</p>
+    <p>細いけむりが、まっすぐ立って、</p>
+    <p>高いところで、ゆらいで、見えなくなる。</p>
+    <p>のぼっていくだけで、よかった。</p>
+  </div>
+
+  <nav class="bottom">
+    <a href="28-yoru-no-densha.html">← 前の作品</a>
+    <a href="../index.html">間 →</a>
+  </nav>
+
+<script>
+/*
+ * 香 — 一本の線香の、細いけむり。
+ * 火口のあたりでは、まっすぐ、ほとんど動かず立ちのぼり（層流）、
+ * 高いところへ行くほど、ゆっくりゆらぎ、くずれて、見えなくなる（乱流への移ろい）。
+ * 点ではなく、一筋の線。シリーズのどの動きとも、質感をちがえて。
+ * 急がない。のぼっていくだけで、よかった。
+ */
+(function(){
+  const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let w,h,dpr;
+  function resize(){ dpr=Math.min(devicePixelRatio||1,2);
+    w=canvas.width=Math.floor(innerWidth*dpr); h=canvas.height=Math.floor(innerHeight*dpr);
+    canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; }
+  resize(); addEventListener('resize',resize);
+
+  // けむりの源 — 画面の右より。左に置く言葉と、間（ま）をあけて。
+  const srcX=()=> w*0.70, srcY=()=> h*0.90;
+  const topY=()=> h*0.07;                       // ここまで来ると、もう見えない
+
+  // s(0:火口 → 1:てっぺん) に沿った、横ゆれ。下は動かず、上ほど大きくゆらぐ。
+  function swayX(s,t){
+    const amp=Math.pow(s,1.55)*Math.min(w,h)*0.115;   // 上ほど振れ幅が増す
+    const laminar = Math.sin(s*2.7 + t*0.42);
+    const curl    = 0.55*Math.sin(s*6.1 - t*0.29 + 1.3)
+                  + 0.30*Math.sin(s*10.8 + t*0.63 + 0.4);
+    const drift   = Math.sin(t*0.07)*0.5;             // 部屋のかすかな気流
+    return srcX() + amp*(laminar + curl) + drift*Math.min(w,h)*0.03*s;
+  }
+  function posY(s){ return srcY() - (srcY()-topY())*s; }
+
+  // 下は暖色、上ほど冷たい灰に。けむりが冷えて、遠ざかる。
+  function smokeRGB(s){
+    const warm=[244,228,206], cool=[198,206,216];
+    const k=Math.min(1,s*1.3);
+    return [ (warm[0]+(cool[0]-warm[0])*k)|0,
+             (warm[1]+(cool[1]-warm[1])*k)|0,
+             (warm[2]+(cool[2]-warm[2])*k)|0 ];
+  }
+
+  function drawStrand(t, phase, alphaMul){
+    const N=110;
+    let px=swayX(0,t+phase), py=posY(0);
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    for(let i=1;i<=N;i++){
+      const s=i/N;
+      const x=swayX(s,t+phase), y=posY(s);
+      const fadeIn=Math.min(1, s/0.05);
+      const fadeOut=Math.pow(1-s,1.15);
+      const a=0.085*fadeIn*fadeOut*alphaMul;
+      const lw=(0.7 + Math.pow(s,1.3)*5.2)*dpr;
+      if(a>0.002){
+        const c=smokeRGB(s);
+        ctx.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+        ctx.lineWidth=lw;
+        ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(x,y); ctx.stroke();
+      }
+      px=x; py=y;
+    }
+  }
+
+  // 高いところで、けむりが灰にほどける — やわらかいにじみを少し重ねる
+  function drawHaze(t){
+    const N=7;
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<N;i++){
+      const s=0.55 + i/(N-1)*0.42;
+      const x=swayX(s,t)+Math.sin(t*0.5+i)*6*dpr;
+      const y=posY(s);
+      const r=(10 + s*48)*dpr;
+      const a=0.028*Math.pow(1-s,1.0);
+      const c=smokeRGB(s);
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${a})`);
+      g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    }
+  }
+
+  function drawEmber(t){
+    const sx=srcX(), sy=srcY();
+    // 線香の軸 — ごくかすかに
+    const stick=ctx.createLinearGradient(sx,sy,sx,sy+h*0.08);
+    stick.addColorStop(0,'rgba(120,96,70,0.5)');
+    stick.addColorStop(1,'rgba(120,96,70,0)');
+    ctx.strokeStyle=stick; ctx.lineWidth=1.6*dpr; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx,sy+h*0.08); ctx.stroke();
+    // 火口 — 小さく息をする、あたたかい一点
+    const breath=0.78+0.22*Math.sin(t*0.9);
+    ctx.globalCompositeOperation='lighter';
+    const halo=ctx.createRadialGradient(sx,sy,0,sx,sy,26*dpr);
+    halo.addColorStop(0,`rgba(255,150,70,${0.42*breath})`);
+    halo.addColorStop(0.5,`rgba(255,110,50,${0.16*breath})`);
+    halo.addColorStop(1,'rgba(255,110,50,0)');
+    ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(sx,sy,26*dpr,0,7); ctx.fill();
+    const core=ctx.createRadialGradient(sx,sy,0,sx,sy,3.4*dpr);
+    core.addColorStop(0,`rgba(255,226,180,${0.95*breath})`);
+    core.addColorStop(1,'rgba(255,160,90,0)');
+    ctx.fillStyle=core; ctx.beginPath(); ctx.arc(sx,sy,3.4*dpr,0,7); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  function paintBase(){
+    // 夜の部屋 — 暗く、静か。火口のあたりだけ、ほのかにあたたかい。
+    ctx.fillStyle='#0a0807'; ctx.fillRect(0,0,w,h);
+    const g=ctx.createRadialGradient(srcX(),srcY(),0,srcX(),srcY(),Math.max(w,h)*0.55);
+    g.addColorStop(0,'rgba(50,32,18,0.42)');
+    g.addColorStop(1,'rgba(10,8,7,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  }
+
+  function scene(t){
+    paintBase();
+    drawEmber(t);
+    ctx.globalCompositeOperation='lighter';
+    drawStrand(t, 0, 1.0);        // 本筋
+    drawStrand(t, 2.3, 0.45);     // 寄りそう、かすかなもう一筋
+    ctx.globalCompositeOperation='source-over';
+    drawHaze(t);
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  const start=performance.now();
+  function frame(now){
+    scene((now-start)/1000);
+    if(!reduce) requestAnimationFrame(frame);
+  }
+
+  if(reduce){
+    // 動きを止める設定なら、立ちのぼる一筋の、一瞬を静かに一枚だけ。
+    scene(6.0);
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

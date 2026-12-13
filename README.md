@@ -39,6 +39,7 @@
 | 26 | [朝靄](works/26-asamoya.html) | ほどけても、なくなりはしない。 |
 | 27 | [障子](works/27-shouji.html) | へだてても、ぬくもりは、とどく。 |
 | 28 | [夜の電車](works/28-yoru-no-densha.html) | 運ばれている間は、何もしなくていい。 |
+| 29 | [香](works/29-kou.html) | のぼっていくだけで、よかった。 |
 
 入口は [`index.html`](index.html)。
 
